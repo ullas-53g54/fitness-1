@@ -1,0 +1,24 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Allow users to read/write only their own workout_logs inside artifacts/{appId}/users/{userId}/workout_logs/{docId}
+    match /artifacts/{appId}/users/{userId}/workout_logs/{docId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Optionally, allow users to read their user-level metadata (if you use it)
+    match /artifacts/{appId}/users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Public searches: allow authenticated users to create entries and allow anyone to read them (for aggregated display)
+    match /artifacts/{appId}/public_searches/{docId} {
+      allow create: if request.auth != null; // must be authenticated to create
+      allow read: if true; // public read for aggregation UI
+      // disallow direct updates/deletes from client
+      allow update, delete: if false;
+    }
+
+    // Deny everything else by default (implicit)
+  }
+}
